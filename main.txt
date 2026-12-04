@@ -1,532 +1,203 @@
-{
-  "Sequential seating assignment (provided example) - Server": {
-    "prefix": "sequential_seating_server",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8080",
-      "",
-      "assigned_seats = set()",
-      "next_seat = 1",
-      "",
-      "server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
-      "server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)",
-      "server.bind((HOST, PORT))",
-      "server.listen()",
-      "",
-      "print(f\"Server listening on port {PORT}...\")",
-      "",
-      "try:",
-      "    while True:",
-      "        client, address = server.accept()",
-      "",
-      "        with client:",
-      "            roll_number = client.recv(1024).decode().strip()",
-      "",
-      "            if not roll_number:",
-      "                continue",
-      "",
-      "            if next_seat <= 50:",
-      "                seat_number = next_seat",
-      "                assigned_seats.add(seat_number)",
-      "                next_seat += 1",
-      "",
-      "                response = str(seat_number)",
-      "",
-      "                print(",
-      "                    f\"Roll Number: {roll_number} | \"",
-      "                    f\"Seat Number: {seat_number}\"",
-      "                )",
-      "            else:",
-      "                response = \"No seats available\"",
-      "",
-      "            client.sendall(response.encode())",
-      "",
-      "except KeyboardInterrupt:",
-      "    print(\"\\nServer stopped.\")",
-      "",
-      "finally:",
-      "    server.close()"
-    ],
-    "description": "Python TCP server on port 8080. The supplied example assigns unused seats from 1 to 50 in ascending order."
-  },
-  "Sequential seating assignment (provided example) - Client": {
-    "prefix": "sequential_seating_client",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8080",
-      "",
-      "roll_number = input(\"Enter your roll number: \")",
-      "",
-      "client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",
-      "client.connect((HOST, PORT))",
-      "",
-      "client.sendall(roll_number.encode())",
-      "",
-      "response = client.recv(1024).decode()",
-      "print(\"Assigned seat number:\", response)",
-      "",
-      "client.close()"
-    ],
-    "description": "Python TCP client on port 8080. The supplied example assigns unused seats from 1 to 50 in ascending order."
-  },
-  "Random seating assignment with roll-number records - Server": {
-    "prefix": "random_seating_server",
-    "body": [
-      "import socket",
-      "import random",
-      "",
-      "available_seats = list(range(1, 51))",
-      "assignments = {}",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8081",
-      "",
-      "with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:",
-      "    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)",
-      "    server.bind((HOST, PORT))",
-      "    server.listen()",
-      "    print(f\"Server listening on port {PORT}...\")",
-      "    try:",
-      "        while True:",
-      "            client, address = server.accept()",
-      "            with client:",
-      "                client.settimeout(10)",
-      "                try:",
-      "                    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "                        message = reader.readline(4097)",
-      "                    if not message or len(message) > 4096 or not message.endswith(\"\\n\"):",
-      "                        continue",
-      "                    message = message.rstrip(\"\\n\")",
-      "                    roll_number = message.strip()",
-      "                    if not roll_number:",
-      "                        response = \"Roll number cannot be empty\"",
-      "                    elif roll_number in assignments:",
-      "                        response = str(assignments[roll_number])",
-      "                    elif available_seats:",
-      "                        seat = random.choice(available_seats)",
-      "                        available_seats.remove(seat)",
-      "                        assignments[roll_number] = seat",
-      "                        response = str(seat)",
-      "                        print(f\"Roll Number: {roll_number} | Seat Number: {seat}\")",
-      "                    else:",
-      "                        response = \"No seats available\"",
-      "                    client.sendall((response + \"\\n\").encode())",
-      "                except (OSError, UnicodeError) as error:",
-      "                    print(\"Client error:\", error)",
-      "    except KeyboardInterrupt:",
-      "        print(\"\\nServer stopped.\")"
-    ],
-    "description": "Python TCP server on port 8081. Assigns a unique random seat between 1 and 50. Repeated roll numbers retain their seat."
-  },
-  "Random seating assignment with roll-number records - Client": {
-    "prefix": "random_seating_client",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8081",
-      "",
-      "message = input('Enter your roll number: ')",
-      "with socket.create_connection((HOST, PORT), timeout=10) as client:",
-      "    client.sendall((message + \"\\n\").encode())",
-      "    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "        response = reader.readline().rstrip(\"\\n\")",
-      "    print(\"Server response:\", response)"
-    ],
-    "description": "Python TCP client on port 8081. Assigns a unique random seat between 1 and 50. Repeated roll numbers retain their seat."
-  },
-  "TCP echo server - Server": {
-    "prefix": "tcp_echo_server",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8082",
-      "",
-      "with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:",
-      "    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)",
-      "    server.bind((HOST, PORT))",
-      "    server.listen()",
-      "    print(f\"Server listening on port {PORT}...\")",
-      "    try:",
-      "        while True:",
-      "            client, address = server.accept()",
-      "            with client:",
-      "                client.settimeout(10)",
-      "                try:",
-      "                    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "                        message = reader.readline(4097)",
-      "                    if not message or len(message) > 4096 or not message.endswith(\"\\n\"):",
-      "                        continue",
-      "                    message = message.rstrip(\"\\n\")",
-      "                    response = message",
-      "                    print(f\"{address}: {message}\")",
-      "                    client.sendall((response + \"\\n\").encode())",
-      "                except (OSError, UnicodeError) as error:",
-      "                    print(\"Client error:\", error)",
-      "    except KeyboardInterrupt:",
-      "        print(\"\\nServer stopped.\")"
-    ],
-    "description": "Python TCP server on port 8082. Returns the same message sent by the client."
-  },
-  "TCP echo server - Client": {
-    "prefix": "tcp_echo_client",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8082",
-      "",
-      "message = input('Enter a message: ')",
-      "with socket.create_connection((HOST, PORT), timeout=10) as client:",
-      "    client.sendall((message + \"\\n\").encode())",
-      "    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "        response = reader.readline().rstrip(\"\\n\")",
-      "    print(\"Server response:\", response)"
-    ],
-    "description": "Python TCP client on port 8082. Returns the same message sent by the client."
-  },
-  "TCP uppercase converter - Server": {
-    "prefix": "tcp_uppercase_server",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8083",
-      "",
-      "with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:",
-      "    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)",
-      "    server.bind((HOST, PORT))",
-      "    server.listen()",
-      "    print(f\"Server listening on port {PORT}...\")",
-      "    try:",
-      "        while True:",
-      "            client, address = server.accept()",
-      "            with client:",
-      "                client.settimeout(10)",
-      "                try:",
-      "                    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "                        message = reader.readline(4097)",
-      "                    if not message or len(message) > 4096 or not message.endswith(\"\\n\"):",
-      "                        continue",
-      "                    message = message.rstrip(\"\\n\")",
-      "                    response = message.upper()",
-      "                    client.sendall((response + \"\\n\").encode())",
-      "                except (OSError, UnicodeError) as error:",
-      "                    print(\"Client error:\", error)",
-      "    except KeyboardInterrupt:",
-      "        print(\"\\nServer stopped.\")"
-    ],
-    "description": "Python TCP server on port 8083. Converts a client message to uppercase."
-  },
-  "TCP uppercase converter - Client": {
-    "prefix": "tcp_uppercase_client",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8083",
-      "",
-      "message = input('Enter text: ')",
-      "with socket.create_connection((HOST, PORT), timeout=10) as client:",
-      "    client.sendall((message + \"\\n\").encode())",
-      "    with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "        response = reader.readline().rstrip(\"\\n\")",
-      "    print(\"Server response:\", response)"
-    ],
-    "description": "Python TCP client on port 8083. Converts a client message to uppercase."
-  },
-  "UDP echo server - Server": {
-    "prefix": "udp_echo_server",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8084",
-      "",
-      "with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server:",
-      "    server.bind((HOST, PORT))",
-      "    print(f\"UDP server listening on port {PORT}...\")",
-      "    try:",
-      "        while True:",
-      "            data, address = server.recvfrom(4096)",
-      "            print(f\"Received {len(data)} bytes from {address}\")",
-      "            server.sendto(data, address)",
-      "    except KeyboardInterrupt:",
-      "        print(\"\\nServer stopped.\")"
-    ],
-    "description": "Python UDP server on port 8084. Receives a datagram and sends the same bytes back to the sender."
-  },
-  "UDP echo server - Client": {
-    "prefix": "udp_echo_client",
-    "body": [
-      "import socket",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8084",
-      "",
-      "message = input(\"Enter a message: \")",
-      "with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:",
-      "    client.settimeout(5)",
-      "    client.sendto(message.encode(), (HOST, PORT))",
-      "    try:",
-      "        response, address = client.recvfrom(4096)",
-      "        print(\"Server response:\", response.decode())",
-      "    except socket.timeout:",
-      "        print(\"No response received within 5 seconds.\")"
-    ],
-    "description": "Python UDP client on port 8084. Receives a datagram and sends the same bytes back to the sender."
-  },
-  "Multithreaded CGPA Calculator - Server": {
-    "prefix": "cgpa_server",
-    "body": [
-      "import socket",
-      "import threading",
-      "import json",
-      "import math",
-      "",
-      "HOST = \"0.0.0.0\"",
-      "PORT = 8085",
-      "LOG_FILE = \"cgpa_log.txt\"",
-      "log_lock = threading.Lock()",
-      "",
-      "# BS/BBA scale supplied in the task; each cutoff is inclusive.",
-      "GRADING_SCALE = [",
-      "    (90, \"A+\", 4.00),",
-      "    (86, \"A\", 4.00),",
-      "    (82, \"A-\", 3.67),",
-      "    (78, \"B+\", 3.33),",
-      "    (74, \"B\", 3.00),",
-      "    (70, \"B-\", 2.67),",
-      "    (66, \"C+\", 2.33),",
-      "    (62, \"C\", 2.00),",
-      "    (58, \"C-\", 1.67),",
-      "    (54, \"D+\", 1.33),",
-      "    (50, \"D\", 1.00),",
-      "    (0, \"F\", 0.00),",
-      "]",
-      "",
-      "",
-      "def calculate_grade(marks):",
-      "    for cutoff, grade, gpa in GRADING_SCALE:",
-      "        if marks >= cutoff:",
-      "            return grade, gpa",
-      "",
-      "",
-      "def send_message(connection, message_type, text):",
-      "    # One JSON object per line avoids assuming one recv equals one message.",
-      "    payload = {\"type\": message_type, \"text\": text}",
-      "    connection.sendall((json.dumps(payload) + \"\\n\").encode(\"utf-8\"))",
-      "",
-      "",
-      "def ask(connection, reader, prompt):",
-      "    send_message(connection, \"prompt\", prompt)",
-      "    line = reader.readline(4097)",
-      "    if not line:",
-      "        raise ConnectionError(\"Client disconnected\")",
-      "    if len(line) > 4096 or not line.endswith(\"\\n\"):",
-      "        raise ValueError(\"Response is too long or incomplete\")",
-      "    answer = json.loads(line)",
-      "    if not isinstance(answer, str):",
-      "        raise ValueError(\"Response must be text\")",
-      "    return answer.strip()",
-      "",
-      "",
-      "def ask_number(connection, reader, prompt, minimum, maximum, integer=False):",
-      "    while True:",
-      "        answer = ask(connection, reader, prompt)",
-      "        try:",
-      "            value = int(answer) if integer else float(answer)",
-      "            if math.isfinite(value) and minimum <= value <= maximum:",
-      "                return value",
-      "        except ValueError:",
-      "            pass",
-      "        kind = \"whole number\" if integer else \"number\"",
-      "        send_message(connection, \"info\", f\"Enter a {kind} between {minimum} and {maximum}.\")",
-      "",
-      "",
-      "def handle_student(connection, address):",
-      "    with connection:",
-      "        connection.settimeout(300)",
-      "        try:",
-      "            with connection.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "                send_message(connection, \"info\", \"Welcome to FAST-NUCES Karachi Campus CGPA Calculator!\")",
-      "                student_id = ask(connection, reader, \"Enter your student ID: \")",
-      "                while not student_id or any(char.isspace() for char in student_id):",
-      "                    send_message(connection, \"info\", \"Enter a nonempty student ID without spaces.\")",
-      "                    student_id = ask(connection, reader, \"Enter your student ID: \")",
-      "",
-      "                count = ask_number(connection, reader, \"Enter number of subjects: \", 1, 100, integer=True)",
-      "                subjects = []",
-      "                total_credit_hours = 0",
-      "                total_points = 0.0",
-      "",
-      "                for number in range(1, count + 1):",
-      "                    credit_hours = ask_number(connection, reader, f\"Subject {number} credit hours: \", 1, 6, integer=True)",
-      "                    marks = ask_number(connection, reader, f\"Subject {number} marks (out of 100): \", 0, 100)",
-      "                    grade, gpa = calculate_grade(marks)",
-      "                    subjects.append((credit_hours, marks, grade, gpa))",
-      "                    total_credit_hours += credit_hours",
-      "                    total_points += gpa * credit_hours",
-      "",
-      "                cgpa = total_points / total_credit_hours",
-      "                lines = [f\"Student ID: {student_id}\"]",
-      "                for number, (credit_hours, marks, grade, gpa) in enumerate(subjects, start=1):",
-      "                    lines.append(",
-      "                        f\"Subject {number}: Credit Hours: {credit_hours}, \"",
-      "                        f\"Marks: {marks:g}, Grade: {grade}, GPA: {gpa:.2f}\"",
-      "                    )",
-      "                lines.append(f\"Total Credit Hours: {total_credit_hours}\")",
-      "                lines.append(f\"Overall CGPA: {cgpa:.2f}\")",
-      "                report = \"\\n\".join(lines)",
-      "",
-      "                # Write each complete student record under a shared lock.",
-      "                with log_lock:",
-      "                    with open(LOG_FILE, \"a\", encoding=\"utf-8\") as log:",
-      "                        log.write(report + \"\\n\" + \"-\" * 60 + \"\\n\")",
-      "                    print(report, flush=True)",
-      "                send_message(connection, \"result\", report)",
-      "        except (OSError, ValueError, UnicodeError) as error:",
-      "            print(f\"Student {address} error: {error}\")",
-      "            try:",
-      "                send_message(connection, \"error\", \"Session ended due to invalid data, a timeout, or a server error.\")",
-      "            except OSError:",
-      "                pass",
-      "",
-      "",
-      "def main():",
-      "    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:",
-      "        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)",
-      "        server.bind((HOST, PORT))",
-      "        server.listen()",
-      "        print(f\"CGPA server listening on port {PORT}...\")",
-      "        try:",
-      "            while True:",
-      "                connection, address = server.accept()",
-      "                worker = threading.Thread(target=handle_student, args=(connection, address), daemon=True)",
-      "                worker.start()",
-      "        except KeyboardInterrupt:",
-      "            print(\"\\nServer stopped.\")",
-      "",
-      "",
-      "if __name__ == \"__main__\":",
-      "    main()"
-    ],
-    "description": "Python TCP CGPA server on port 8085 using the supplied BS/BBA scale. Server handles students concurrently and saves complete records to cgpa_log.txt. Run server first. Subject count: 1-100; credit hours: integers 1-6; marks: 0-100."
-  },
-  "Multithreaded CGPA Calculator - Client": {
-    "prefix": "cgpa_client",
-    "body": [
-      "import socket",
-      "import json",
-      "",
-      "HOST = \"127.0.0.1\"",
-      "PORT = 8085",
-      "",
-      "",
-      "def main():",
-      "    try:",
-      "        with socket.create_connection((HOST, PORT), timeout=10) as client:",
-      "            client.settimeout(300)",
-      "            with client.makefile(\"r\", encoding=\"utf-8\") as reader:",
-      "                while True:",
-      "                    line = reader.readline()",
-      "                    if not line:",
-      "                        print(\"Server disconnected.\")",
-      "                        break",
-      "                    message = json.loads(line)",
-      "                    message_type = message[\"type\"]",
-      "                    if message_type == \"prompt\":",
-      "                        answer = input(message[\"text\"])",
-      "                        client.sendall((json.dumps(answer) + \"\\n\").encode(\"utf-8\"))",
-      "                    else:",
-      "                        print(message[\"text\"])",
-      "                        if message_type in (\"result\", \"error\"):",
-      "                            break",
-      "    except (OSError, ValueError, EOFError) as error:",
-      "        print(\"Client error:\", error)",
-      "    except KeyboardInterrupt:",
-      "        print(\"\\nClient stopped.\")",
-      "",
-      "",
-      "if __name__ == \"__main__\":",
-      "    main()"
-    ],
-    "description": "Python TCP CGPA client on port 8085 using the supplied BS/BBA scale. Server handles students concurrently and saves complete records to cgpa_log.txt. Run server first. Subject count: 1-100; credit hours: integers 1-6; marks: 0-100."
-  }
-}
-telnet 
+                         CISCO PACKET TRACER CHEAT SHEET
+             VLAN | NAT | PAT | STANDARD ACL | EXTENDED ACL | OSPF | BGP
 
-enable 
-conf terminal 
+                 Quick exam/lab reference for common Cisco Packet Tracer commands
 
-hostname router1 
-enable password 123 
+=============================================================================== 1.
+VLAN
+===============================================================================
+Create VLANs, assign switch ports, and configure a trunk.
 
-line vty 0 15 
-password 123 
-login 
-transport input telnet 
-exit 
+enable configure terminal
 
-interface vlan1 
-ip address 192))) 
-no shutdown 
-exit 
+vlan 10 name SALES exit
 
+vlan 20 name HR exit
 
-ssh: 
-enable  
-conf terminal 
+interface fastEthernet 0/1 switchport mode access switchport access vlan
+10 exit
 
-hostname router1 
-username admin privilege 15 secret 123 
-crypto generate key rsa 
-1024 
-line vty  0 15 
-login local 
-transport input ssh 
-exit 
+interface range fastEthernet 0/2-5 switchport mode access switchport
+access vlan 20 exit
 
+interface fastEthernet 0/24 switchport mode trunk exit
 
-client code: 
-import socket 
+show vlan brief show interfaces trunk
 
-c = socket.socket(socket.AF_INET, socket.SOCK_STREAM) 
-c.connect(("localhost", 3001)) 
+===============================================================================
+2. ROUTER-ON-A-STICK
+===============================================================================
+Use router subinterfaces to route between VLANs.
 
-r = input(c.recv(1024).decode()) 
-c.send(r.encode()) 
-print(c.recv(1024).decode()) 
+interface gigabitEthernet 0/0 no shutdown
 
-c.close() 
+interface gigabitEthernet 0/0.10 encapsulation dot1Q 10 ip address
+192.168.10.1 255.255.255.0 exit
 
+interface gigabitEthernet 0/0.20 encapsulation dot1Q 20 ip address
+192.168.20.1 255.255.255.0 exit
 
-server code : 
+===============================================================================
+3. STANDARD ACL
+===============================================================================
+Standard ACL mainly filters using the source IP.
 
-import socket  
-import threading 
+access-list 10 permit host 192.168.1.10 access-list 10 deny host
+192.168.1.20 access-list 10 permit 192.168.1.0 0.0.0.255 access-list 10
+deny 192.168.1.0 0.0.0.255 access-list 10 permit any
 
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM) 
-s.bind(("localhost", 3001)) 
-s.listen(5) 
+interface gigabitEthernet 0/0 ip access-group 10 in exit
 
-def h_c(c, addr): 
-    c.send("Enter roll number\n".encode()) 
-    roll_no = s.recv(1024).decode() 
+show access-lists show ip interface gigabitEthernet 0/0
 
-    with open ("roll.txt", "a") as f: 
-        f.write(f"Rollnumber: {roll_no}") 
+REMEMBER: Standard ACL = source IP only. Rules are checked
+top-to-bottom; first match wins. There is an implicit deny at the end.
 
-    c.send("Completed\n".encode()) 
-    c.close() 
+===============================================================================
+4. EXTENDED ACL
+===============================================================================
+Extended ACL can filter source, destination, protocol, and port.
 
-while True: 
-    c, addr = s.accept() 
-    thread = threading.Thread(target = h_c, args = (c, addr)) 
-    thread.start() 
+access-list 100 permit ip host 192.168.1.10 host 192.168.2.10
+access-list 100 deny ip host 192.168.1.10 host 192.168.2.10 access-list
+100 permit ip 192.168.1.0 0.0.0.255 192.168.2.0 0.0.0.255
 
+access-list 100 deny icmp any any access-list 100 permit icmp any any
+
+access-list 100 deny tcp any any eq 80 access-list 100 deny tcp any any
+eq 443 access-list 100 deny tcp any any eq 21 access-list 100 deny tcp
+any any eq 23 access-list 100 deny tcp any any eq 22
+
+access-list 100 permit ip any any
+
+interface gigabitEthernet 0/0 ip access-group 100 in exit
+
+show access-lists
+
+Common ports: +———-+———-+ | Service | Port | +———-+———-+ | HTTP | 80 | |
+HTTPS | 443 | | FTP | 21 | | Telnet | 23 | | SSH | 22 | +———-+———-+
+
+===============================================================================
+5. STATIC NAT
+===============================================================================
+Map one private IP to one public IP.
+
+ip nat inside source static 192.168.1.10 50.0.0.10
+
+interface gigabitEthernet 0/0 ip nat inside exit
+
+interface serial 0/0/0 ip nat outside exit
+
+show ip nat translations show ip nat statistics
+
+===============================================================================
+6. PAT / NAT OVERLOAD
+===============================================================================
+Many private devices can share one public IP using different port
+numbers.
+
+access-list 1 permit 192.168.1.0 0.0.0.255 ip nat pool CCNA 50.0.0.1
+50.0.0.1 netmask 255.255.255.0 ip nat inside source list 1 pool CCNA
+overload
+
+interface gigabitEthernet 0/0 ip nat inside exit
+
+interface serial 0/0/0 ip nat outside exit
+
+show ip nat translations show ip nat statistics
+
+Interface-based PAT alternative:
+
+access-list 1 permit 192.168.1.0 0.0.0.255 ip nat inside source list 1
+interface serial 0/0/0 overload
+
+===============================================================================
+7. OSPF
+===============================================================================
+OSPF is a dynamic link-state routing protocol. Basic Packet Tracer
+configuration uses an OSPF process ID, router ID, networks, and areas.
+
+enable configure terminal
+
+router ospf 1 router-id 1.1.1.1 network 192.168.1.0 0.0.0.255 area 0
+network 10.0.0.0 0.0.0.3 area 0 exit
+
+show ip ospf neighbor show ip ospf show ip route show ip protocols
+
+IMPORTANT: The OSPF process ID is locally significant. Area 0 is the
+backbone area. OSPF network statements use wildcard masks.
+
+===============================================================================
+8. BGP
+===============================================================================
+BGP exchanges routing information between Autonomous Systems (AS).
+Different AS numbers normally indicate eBGP.
+
+enable configure terminal
+
+router bgp 1 neighbor 172.16.0.2 remote-as 71 network 10.0.0.0 mask
+255.0.0.0 exit
+
+router bgp 71 neighbor 172.16.0.1 remote-as 1 neighbor 172.14.0.2
+remote-as 79 network 40.0.0.0 mask 255.0.0.0 exit
+
+router bgp 79 neighbor 172.14.0.1 remote-as 71 network 40.0.0.0 mask
+255.0.0.0 exit
+
+show ip bgp summary show ip bgp show ip route
+
+KEY POINTS: router bgp 1 creates BGP AS 1. neighbor X remote-as Y
+defines a neighbor and its AS. The network command advertises a network
+only when a matching route exists in the local routing table.
+
+VIVA: BGP neighbor state Established means the BGP session is
+successfully formed.
+
+===============================================================================
+9. STATIC / DEFAULT ROUTING
+===============================================================================
+Useful basic commands for manually configured routes.
+
+ip route 192.168.1.64 255.255.255.192 192.168.1.214 ip route
+192.168.1.160 255.255.255.224 192.168.1.209 ip route 192.168.1.192
+255.255.255.240 192.168.1.209 ip route 192.168.1.224 255.255.255.252
+192.168.1.222
+
+ip route 0.0.0.0 0.0.0.0 192.168.1.221 show ip route
+
+===============================================================================
+10. IMPORTANT VERIFICATION COMMANDS
+===============================================================================
+
+show running-config show ip interface brief show ip route show vlan
+brief show interfaces trunk show access-lists show ip access-lists show
+ip nat translations show ip nat statistics show ip ospf show ip ospf
+neighbor show ip protocols show ip bgp show ip bgp summary
+
+===============================================================================
+11. QUICK VIVA MEMORY
+===============================================================================
+
+  --------------- ----------------------------------------------------- --
+  Topic           Main idea                                             
+
+  VLAN Trunk      Separates a switch into logical networks. | Carries   
+  Standard ACL    multiple VLANs between devices. | Filters mainly by   
+  Extended ACL    source IP. Filters source, destination, protocol and  
+  NAT PAT OSPF    ports. Translates private/public IP addresses. | Many 
+  BGP Static      private IPs share one public IP using ports. Dynamic  
+  Route Default   link-state routing; uses areas and cost. | Routing    
+  Route           between Autonomous Systems; uses AS numbers. |        
+                  Manually configured route to a specific network. |    
+                  Used when no specific route matches. |                
+  --------------- ----------------------------------------------------- --
+
+ACL RULE ORDER: Top to bottom -> first match wins -> implicit deny at
+the end.
+
+PLACEMENT: Standard ACLs are commonly placed closer to the destination.
+Extended ACLs are commonly placed closer to the source.
+
+===============================================================================
+END OF CHEAT SHEET
+===============================================================================
